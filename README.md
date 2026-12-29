@@ -1,5 +1,7 @@
 # 🔒 ConsultaSegura
 
+**Link to the app:** https://consulta-segura-r7u6yxsraybjblmnpzkedx.streamlit.app/
+
 **Ask questions about household data in plain Spanish and see the answer on a map, without showing a single record to the AI.**
 
 *[Leer en español](README.es.md)*
