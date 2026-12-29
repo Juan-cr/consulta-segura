@@ -1,8 +1,9 @@
 """Generate the synthetic household dataset used by the demo.
 
 Every probability below was invented for this project. Nothing was estimated
-from, sampled from, or calibrated to a real registry, survey or census, and the
-provinces do not exist. The results say nothing about any real population.
+from, sampled from, or calibrated to a real registry, survey or census. The
+province names are real so that results can be drawn on a map, but the figures say
+nothing about those places.
 
     python scripts/generate_data.py
 """
@@ -12,16 +13,20 @@ import numpy as np
 import pandas as pd
 
 SEED = 2026
-HOUSEHOLDS = 3_000
+HOUSEHOLDS = 8_000
 OUTPUT = Path(__file__).resolve().parents[1] / "data" / "synthetic_households.csv"
 
-# province: (share of households, invented hardship level from 0 to 1)
-PROVINCES = {
-    "Costa Azul": (0.22, 0.25), "Valle Claro": (0.19, 0.35), "Puerto Nuevo": (0.15, 0.30),
-    "Loma Alta": (0.12, 0.55), "Llano Grande": (0.11, 0.45), "Río Sereno": (0.09, 0.50),
-    "Sierra Verde": (0.07, 0.70), "Monte Bravo": (0.04, 0.75),
-    "Isla Palma": (0.0085, 0.40), "Cayo Luna": (0.0015, 0.40),  # tiny on purpose
-}
+# Real place names, invented numbers. Only the rough order of size (Santo Domingo is
+# large, Pedernales is small) resembles reality. Hardship is dealt out at random, so
+# no province looks better or worse off because of anything true about it.
+SIZES = {"Santo Domingo": 20, "Distrito Nacional": 10, "Santiago": 10,
+         **dict.fromkeys(["Duarte", "La Altagracia", "La Romana", "La Vega", "Puerto Plata", "San Cristóbal",
+                          "San Pedro de Macorís"], 4),
+         **dict.fromkeys(["Azua", "Bahoruco", "Barahona", "Dajabón", "El Seibo", "Elías Piña", "Espaillat", "Hato Mayor",
+                          "Hermanas Mirabal", "María Trinidad Sánchez", "Monseñor Nouel", "Monte Cristi", "Monte Plata",
+                          "Peravia", "Samaná", "San José de Ocoa", "San Juan", "Santiago Rodríguez", "Sánchez Ramírez",
+                          "Valverde"], 1.6),
+         "Independencia": 0.35, "Pedernales": 0.08}     # tiny on purpose, to show the privacy controls
 DIFFICULTIES = ["dif_caminar", "dif_ver", "dif_oir", "dif_cuidado_personal", "dif_comunicarse", "dif_recordar"]
 LEVELS = ["Sin dificultad", "Alguna dificultad", "Mucha dificultad", "No puede hacerlo"]
 
@@ -29,12 +34,13 @@ LEVELS = ["Sin dificultad", "Alguna dificultad", "Mucha dificultad", "No puede h
 def generate(seed: int = SEED, households: int = HOUSEHOLDS) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     yes = lambda p: "Sí" if rng.random() < p else "No"
-    names = list(PROVINCES)
-    shares = np.array([PROVINCES[p][0] for p in names])
+    names = list(SIZES)
+    shares = np.array(list(SIZES.values()))
+    hardship = dict(zip(names, rng.permutation(np.linspace(0.12, 0.80, len(names)))))
     rows = []
     for _ in range(households):
         province = rng.choice(names, p=shares / shares.sum())
-        h = float(np.clip(rng.normal(PROVINCES[province][1], 0.20), 0.02, 0.98))
+        h = float(np.clip(rng.normal(hardship[province], 0.18), 0.02, 0.98))
         zone = "Rural" if rng.random() < 0.10 + 0.6 * h else "Urbana"
         size = int(np.clip(rng.poisson(2.3) + 1, 1, 10))
         floor = rng.choice(["Tierra", "Cemento", "Cerámica"], p=[0.22 * h, 0.55 + 0.1 * h, 0.45 - 0.32 * h])

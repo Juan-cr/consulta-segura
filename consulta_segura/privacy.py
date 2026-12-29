@@ -34,9 +34,16 @@ def _too_small() -> RejectedQuery:
 
 
 def release(raw: pd.DataFrame, query: Query) -> Release:
-    raw = raw.sort_values("n", kind="stable").reset_index(drop=True)
-    small = int((raw["n"] < MIN_GROUP).sum())
-    if small and query.groups and query.operation != "promedio":
+    if query.operation == "tasa":
+        # Both those who meet the condition and those who do not must be a large enough group.
+        meets = raw["cumplen"].fillna(0)
+        risky = (raw["n"] - meets).combine(meets, min) < MIN_GROUP
+    else:
+        risky = raw["n"] < MIN_GROUP
+    raw = raw.assign(risky=risky).sort_values(["risky", "n"], ascending=[False, True], kind="stable").reset_index(drop=True)
+    small = int(raw["risky"].sum())
+    raw = raw.drop(columns="risky")
+    if small and query.groups and query.operation in ("conteo", "porcentaje"):
         # Hiding one group is not enough: subtracting the rest from the total would reveal it.
         while small < len(raw) and (small < 2 or raw["n"].iloc[:small].sum() < MIN_GROUP):
             small += 1
@@ -51,6 +58,11 @@ def release(raw: pd.DataFrame, query: Query) -> Release:
         total = kept["n"].sum() + round_to(raw["n"].iloc[:small].sum(), COUNT_BASE)
         kept["porcentaje"] = (100 * kept["n"] / total).round(1)
         column = "porcentaje"
+    elif query.operation == "tasa":
+        meets = [round_to(m, COUNT_BASE) for m in kept["cumplen"]]
+        kept["tasa"] = [round(100 * m / n, 1) for m, n in zip(meets, kept["n"])]
+        column = "tasa"
+        kept = kept.drop(columns="cumplen")
     elif query.operation == "promedio":
         step = DICTIONARY[query.measure].round_to
         kept["promedio"] = [round_to(v, step) for v in kept["valor"]]

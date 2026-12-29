@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from .dictionary import DICTIONARY
 
 ENTITIES = {"hogares", "personas"}
-OPERATIONS = {"conteo", "porcentaje", "promedio"}   # no min, max or listings: they expose one person's value
+OPERATIONS = {"conteo", "porcentaje", "tasa", "promedio"}   # no min, max or listings: they expose one person's value
 OPERATORS = {"=", "!=", "in", "not in", ">", ">=", "<", "<="}
 MAX_GROUPS, MAX_FILTERS, MAX_LIMIT = 2, 6, 50
 
@@ -32,6 +32,7 @@ class Query:
     filters: tuple[Filter, ...]
     order: str | None
     limit: int | None
+    condition: Filter | None = None     # for "tasa": what is being measured, e.g. cooks with gas
 
 
 def normalize(text) -> str:
@@ -100,7 +101,9 @@ def validate(spec) -> Query:
         raise RejectedQuery("Solo se puede agrupar por categorías.")
     if operation == "porcentaje" and not groups:
         raise RejectedQuery("Un porcentaje necesita una categoría para comparar.")
-    measure = None
+    measure, condition = None, None
+    if operation == "tasa":
+        condition = _filter(spec.get("condicion"))
     if operation == "promedio":
         measure = _known(spec.get("variable_medida"))
         if not DICTIONARY[measure].numeric:
@@ -110,4 +113,4 @@ def validate(spec) -> Query:
     limit = limit if isinstance(limit, int) and not isinstance(limit, bool) and 0 < limit <= MAX_LIMIT else None
     order = spec.get("orden") if spec.get("orden") in ("asc", "desc") else None
     return Query(entity, operation, measure, groups,
-                 tuple(_filter(f) for f in _list(spec, "filtros", MAX_FILTERS)), order, limit)
+                 tuple(_filter(f) for f in _list(spec, "filtros", MAX_FILTERS)), order, limit, condition)

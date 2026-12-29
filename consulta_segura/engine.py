@@ -25,14 +25,18 @@ class Result:
     seconds: float = 0.0
 
 
-def _filters(query: Query) -> str:
+def _describe(filters) -> str:
     parts = []
-    for f in query.filters:
+    for f in filters:
         value = " o ".join(map(str, f.value)) if isinstance(f.value, tuple) else (
             f"{f.value:g}" if isinstance(f.value, float) else f.value)
         sign = {"=": ":", "in": ":", "!=": " distinto de", "not in": " distinto de"}.get(f.operator, f" {f.operator}")
         parts.append(f"{DICTIONARY[f.variable].label}{sign} {value}")
-    return f" ({'; '.join(parts)})" if parts else ""
+    return "; ".join(parts)
+
+
+def _filters(query: Query) -> str:
+    return f" ({_describe(query.filters)})" if query.filters else ""
 
 
 def write_answer(query: Query, table: pd.DataFrame, hidden: int) -> str:
@@ -41,9 +45,13 @@ def write_answer(query: Query, table: pd.DataFrame, hidden: int) -> str:
         row = table.iloc[0]
         if query.operation == "conteo":
             return f"Aproximadamente **{int(row['n']):,} {query.entity}**{_filters(query)}."
+        if query.operation == "tasa":
+            return (f"El **{row['tasa']:g}%** de {query.entity}{_filters(query)} cumple: {_describe([query.condition])}. "
+                    f"Calculado con unos {int(row['n']):,} casos.")
         return (f"{DICTIONARY[query.measure].label}, promedio: **{row['promedio']:,g}**{_filters(query)}. "
                 f"Calculado con unos {int(row['n']):,} casos.")
-    what = {"conteo": f"Cantidad de {query.entity}", "porcentaje": f"Porcentaje de {query.entity}"}.get(
+    what = {"conteo": f"Cantidad de {query.entity}", "porcentaje": f"Porcentaje de {query.entity}",
+            "tasa": f"Porcentaje de {query.entity} que cumple «{_describe([query.condition])}»" if query.condition else ""}.get(
         query.operation) or f"{DICTIONARY[query.measure].label}, promedio de {query.entity}"
     text = f"{what} según {' y '.join(f'«{DICTIONARY[g].label}»' for g in query.groups)}{_filters(query)}."
     if hidden:

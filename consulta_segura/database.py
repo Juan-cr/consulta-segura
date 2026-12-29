@@ -7,32 +7,38 @@ import pandas as pd
 from .validator import Query
 
 CSV = Path(__file__).resolve().parents[1] / "data" / "synthetic_households.csv"
-ALLOWED_FUNCTIONS = {"count", "avg"}
+ALLOWED_FUNCTIONS = {"count", "avg", "sum"}
 
 
 def build_sql(query: Query) -> tuple[str, list]:
     """Python writes the SQL. Names come from the dictionary; values travel as parameters."""
-    where, params = [], []
+    where, params, metric_params = [], [], []
+
+    def comparison(f, values: list) -> str:
+        if isinstance(f.value, tuple):
+            values.extend(f.value)
+            return f'"{f.variable}" {f.operator.upper()} ({", ".join("?" * len(f.value))})'
+        values.append(f.value)
+        return f'"{f.variable}" {f.operator} ?'
+
     if query.entity == "hogares":
         where.append("es_jefe = 'Sí'")          # one row per household
-    for f in query.filters:
-        if isinstance(f.value, tuple):
-            where.append(f'"{f.variable}" {f.operator.upper()} ({", ".join("?" * len(f.value))})')
-            params.extend(f.value)
-        else:
-            where.append(f'"{f.variable}" {f.operator} ?')
-            params.append(f.value)
+    where += [comparison(f, params) for f in query.filters]
     where += [f'"{g}" IS NOT NULL' for g in query.groups]
     groups = [f'"{g}"' for g in query.groups]
     metrics = ["COUNT(*) AS n"]
     if query.measure:
         metrics = [f'COUNT("{query.measure}") AS n', f'AVG("{query.measure}") AS valor']
+    if query.condition:
+        # Among cases with a known answer, how many meet the condition?
+        metrics.append(f"SUM({comparison(query.condition, metric_params)}) AS cumplen")
+        where.append(f'"{query.condition.variable}" IS NOT NULL')
     sql = f"SELECT {', '.join(groups + metrics)} FROM encuesta"
     if where:
         sql += " WHERE " + " AND ".join(where)
     if groups:
         sql += f" GROUP BY {', '.join(groups)}"
-    return sql, params
+    return sql, metric_params + params
 
 
 def _authorize(action, arg1, _arg2, _database, _trigger):

@@ -18,9 +18,12 @@ class Variable:
 
 
 DICTIONARY = {
-    "provincia": Variable("Provincia", "territorio, región, lugar", (
-        "Costa Azul", "Valle Claro", "Puerto Nuevo", "Loma Alta", "Llano Grande", "Río Sereno", "Sierra Verde",
-        "Monte Bravo", "Isla Palma", "Cayo Luna")),
+    "provincia": Variable("Provincia", "territorio, lugar, demarcación; la capital = Distrito Nacional", (
+        "Azua", "Bahoruco", "Barahona", "Dajabón", "Distrito Nacional", "Duarte", "El Seibo", "Elías Piña",
+        "Espaillat", "Hato Mayor", "Hermanas Mirabal", "Independencia", "La Altagracia", "La Romana", "La Vega",
+        "María Trinidad Sánchez", "Monseñor Nouel", "Monte Cristi", "Monte Plata", "Pedernales", "Peravia",
+        "Puerto Plata", "Samaná", "San Cristóbal", "San José de Ocoa", "San Juan", "San Pedro de Macorís",
+        "Sánchez Ramírez", "Santiago", "Santiago Rodríguez", "Santo Domingo", "Valverde")),
     "zona": Variable("Zona", "urbano, rural, campo, ciudad", ("Urbana", "Rural")),
     "nivel_condiciones": Variable("Nivel de condiciones de vida", "pobreza, calidad de vida; Muy bajo = peores condiciones",
                                   ("Muy bajo", "Bajo", "Medio", "Alto")),

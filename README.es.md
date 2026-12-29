@@ -1,16 +1,16 @@
 # 🔒 ConsultaSegura
 
-**Haga preguntas en español sobre datos de hogares, sin mostrarle ningún registro a la IA.**
+**Haga preguntas en español sobre datos de hogares y vea la respuesta en un mapa, sin mostrarle ningún registro a la IA.**
 
 *[Read in English](README.md)*
 
-![Demostración: una pregunta, su respuesta, el SQL y dos preguntas rechazadas por privacidad](docs/demo.gif)
+![Demostración: mapa de la República Dominicana por provincia, una provincia resaltada y dos preguntas rechazadas por privacidad](docs/demo.gif)
 
 Los programas sociales reúnen datos que muchas personas necesitan y pocas saben consultar. Entregárselos a un chatbot crea dos problemas: puede exponer datos personales y puede inventar cifras. ConsultaSegura separa las tareas:
 
 > **La IA interpreta la pregunta. Python la valida. La base de datos calcula la respuesta.**
 
-Todos los datos son **sintéticos**. Las provincias, los hogares y las cifras son inventados y no describen a ninguna población real.
+Todos los datos son **sintéticos**. El mapa y los nombres de las provincias son reales, pero los hogares y todas las cifras son inventados. Nada de lo que se muestra describe la realidad del país.
 
 ## Cómo protege los datos
 
@@ -27,7 +27,17 @@ Todos los datos son **sintéticos**. Las provincias, los hogares y las cifras so
 
 En el primer prototipo, la tabla reemplazaba los conteos pequeños por "<5", pero el gráfico usaba los números originales y los mostraba.
 
-Ahora todo resultado pasa por **un único control** antes de crear el texto, la tabla o el gráfico, y [una prueba](tests/test_privacy.py) verifica que el gráfico y la tabla coincidan.
+Ahora todo resultado pasa por **un único control** antes de crear el texto, el mapa, la tabla o el gráfico, y [las pruebas](tests/test_privacy.py) verifican que el mapa y el gráfico nunca muestren más que la tabla.
+
+## Mapas
+
+Cuando la respuesta trata de provincias, la aplicación las colorea en un mapa.
+
+- **Cantidad y porcentaje son preguntas distintas.** El mapa de cantidades muestra sobre todo qué provincias son más grandes. El de porcentajes permite compararlas.
+- **Las provincias ocultas siguen ocultas.** Se ven en el mismo gris que cualquier provincia sin resultado publicado.
+- **La advertencia es parte de la imagen.** "Datos sintéticos" aparece en el mapa, incluso en una captura de pantalla.
+
+Los límites provienen de [Natural Earth](https://www.naturalearthdata.com/) (dominio público). Son simplificados y no son oficiales.
 
 ## Cómo probarlo
 
@@ -42,9 +52,9 @@ Las seis preguntas de ejemplo funcionan **sin clave de API**, con interpretacion
 
 ## Resultados
 
-- **53 pruebas automáticas** comprueban las cifras con pandas y simulan una IA comprometida.
+- **69 pruebas automáticas** comprueban las cifras con pandas y simulan una IA comprometida.
 - El prototipo pasó de **16/18 a 18/18** en su conjunto de preguntas. No demuestra una exactitud general, porque el prompt se corrigió con esas mismas preguntas.
-- Esta versión incluye [24 preguntas nuevas](evaluation/cases.py), todavía sin medir con el modelo.
+- Esta versión incluye [25 preguntas nuevas](evaluation/cases.py), todavía sin medir con el modelo.
 
 ## Limitaciones
 

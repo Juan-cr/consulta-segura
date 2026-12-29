@@ -10,14 +10,18 @@ ORDERED = ["#0f4c96", "#257de0", "#7fb3ee", "#c3dbf7"]      # one hue for catego
 ORDINAL = {"nivel_condiciones"} | {v for v in DICTIONARY if v.startswith("dif_")}
 
 
+def metric_title(query) -> str:
+    return {"conteo": query.entity.capitalize(), "porcentaje": f"% del total de {query.entity}",
+            "tasa": f"% de {query.entity}"}.get(query.operation) or f"{DICTIONARY[query.measure].label} (promedio)"
+
+
 def draw(result: Result) -> go.Figure | None:
     query, table = result.query, result.table
     if result.status != "ok" or not query.groups or table.empty:
         return None
-    measure = {"conteo": "n", "porcentaje": "porcentaje", "promedio": "promedio"}[query.operation]
-    title = {"conteo": query.entity.capitalize(), "porcentaje": f"% de {query.entity}"}.get(
-        query.operation) or f"{DICTIONARY[query.measure].label} (promedio)"
-    suffix = "%" if query.operation == "porcentaje" else ""
+    measure = {"conteo": "n", "porcentaje": "porcentaje", "tasa": "tasa", "promedio": "promedio"}[query.operation]
+    title = metric_title(query)
+    suffix = "%" if query.operation in ("porcentaje", "tasa") else ""
     groups = sorted(query.groups, key=lambda g: -len(DICTIONARY[g].values))     # fewest categories get the colors
     axis, color = groups[0], groups[1] if len(groups) > 1 else None
 

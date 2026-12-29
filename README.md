@@ -1,18 +1,16 @@
 # 🔒 ConsultaSegura
 
-**Link to the app:** https://consulta-segura-r7u6yxsraybjblmnpzkedx.streamlit.app/
-
-**Ask questions about household data in plain Spanish, without showing a single record to the AI.**
+**Ask questions about household data in plain Spanish and see the answer on a map, without showing a single record to the AI.**
 
 *[Leer en español](README.es.md)*
 
-![Demo: a question, its answer, the SQL behind it, and two questions refused for privacy](docs/demo.gif)
+![Demo: a map of the Dominican Republic by province, one province highlighted, and two questions refused for privacy](docs/demo.gif)
 
 Social programs collect data that many people need and few can query. Handing that data to a chatbot creates two problems: it can expose personal records, and it can make up numbers. ConsultaSegura separates the jobs:
 
 > **The AI interprets the question. Python validates it. The database calculates the answer.**
 
-All data here is **synthetic**. The provinces, households and figures are invented and describe no real population.
+All data here is **synthetic**. The map and province names are real, but every household and figure is invented. Nothing shown describes the actual Dominican Republic.
 
 ## How it works
 
@@ -24,7 +22,7 @@ flowchart LR
     AI --> V["Python validates<br/>against allow-lists"]
     V --> S["Python writes SQL<br/>read-only database"]
     S --> R["Release gate<br/>hides and rounds"]
-    R --> O["Answer, table and chart"]
+    R --> O["Answer, map, table and chart"]
 ```
 
 | Risk | What the system does |
@@ -40,7 +38,17 @@ flowchart LR
 
 In the first prototype, the table replaced small counts with "<5", but the chart was drawn from the original numbers and showed them.
 
-The fix was a design change: every result now passes through **one release gate** before any text, table or chart exists. The interface never receives the raw result, and [a test](tests/test_privacy.py) checks that the chart and the table always match.
+The fix was a design change: every result now passes through **one release gate** before any text, map, table or chart exists. The interface never receives the raw result, and [the tests](tests/test_privacy.py) check that the map and chart never show more than the table.
+
+## Maps
+
+When an answer is about provinces, the app shades them on a map. Three choices matter:
+
+- **Counts and percentages are separate questions.** A map of counts mostly shows which provinces are bigger. A map of percentages lets you compare them.
+- **Hidden provinces stay hidden.** They appear in the same gray as any province without a published result.
+- **The warning is part of the picture.** "Datos sintéticos" is drawn on the map, so it survives a screenshot.
+
+Boundaries come from [Natural Earth](https://www.naturalearthdata.com/) (public domain) and are drawn locally, without a map service. They are simplified and not official.
 
 ## Try it
 
@@ -68,7 +76,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The 53 automated tests need no API key. They compare published numbers with independent pandas calculations, and simulate a compromised AI that sends SQL injection, hidden columns and requests for one household's income.
+The 69 automated tests need no API key. They compare published numbers with independent pandas calculations, and simulate a compromised AI that sends SQL injection, hidden columns and requests for one household's income.
 
 **How well does the AI understand questions?**
 
@@ -76,7 +84,7 @@ The 53 automated tests need no API key. They compare published numbers with inde
 |---|---|---|
 | Prototype, first run | 18 questions | 16/18 |
 | Prototype, after one prompt fix | The same 18 questions | 18/18 |
-| This version | [24 new questions](evaluation/cases.py) | Not yet measured |
+| This version | [25 new questions](evaluation/cases.py) | Not yet measured |
 
 The 18/18 is not proof of general accuracy, because the prompt was corrected using those same questions. The prototype also used different data. To score this version on questions it has not seen, run `python evaluation/run_evaluation.py`.
 
@@ -85,7 +93,7 @@ The 18/18 is not proof of general accuracy, because the prompt was corrected usi
 - **This is a demonstration, not a certified privacy system.** It uses statistical disclosure control, not differential privacy. Someone asking many related questions could still learn something by comparing answers.
 - **The question itself is sent to Google Gemini.** The app blocks text that looks like an ID, phone number or email, but it cannot recognize every kind of personal data, such as names.
 - **The AI can misunderstand a question.** The app shows its interpretation and the SQL so that people can check them.
-- It handles counts, percentages and averages, with up to two groupings. It does not do trends or statistical inference.
+- It handles counts, percentages and averages, with up to two groupings. Maps stop at province level: smaller areas would leave groups too small to publish. It does not do trends or statistical inference.
 - "Living conditions" is a simple score created for the demo, not an official poverty index.
 
 ## Project structure
@@ -98,8 +106,9 @@ consulta_segura/
   validator.py             Rebuilds the AI's request from allow-lists
   database.py              Parameterized SQL on a read-only connection
   privacy.py               The release gate
-  engine.py, charts.py     Orchestration and charts
-data/, scripts/            Synthetic data and the script that generates it
+  engine.py                Runs the steps in order
+  charts.py, maps.py       Charts and province map
+data/, scripts/            Synthetic data, boundaries and the scripts that create them
 evaluation/                New questions and scoring
 tests/                     Automated tests
 ```
