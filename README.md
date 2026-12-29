@@ -1,7 +1,8 @@
 # 🔒 ConsultaSegura
 
-**Ask questions about household data in plain Spanish, without showing a single record to the AI.**
 **Link to the app:** https://consulta-segura-r7u6yxsraybjblmnpzkedx.streamlit.app/
+
+**Ask questions about household data in plain Spanish, without showing a single record to the AI.**
 
 *[Leer en español](README.es.md)*
 
